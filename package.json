@@ -1,0 +1,49 @@
+{
+  "name": "ts.expressjs",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "module:create": "tsx tools/createModule.ts",
+    "module:delete": "tsx tools/deleteModule.ts",
+    "page:create": "tsx tools/createPage.ts",
+    "page:delete": "tsx tools/deletePage.ts"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@prisma/client": "^7.8.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "compression": "^1.8.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0",
+    "prisma": "^7.8.0",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/helmet": "^0.0.48",
+    "@types/node": "^26.1.1",
+    "tsx": "^4.23.0",
+    "typescript": "^7.0.2"
+  },
+  "imports": {
+    "#/*": "./src/*",
+    "#core/*": "./src/app/core/*",
+    "#modules/*": "./src/app/modules/*",
+    "#config/*": "./src/app/config/*",
+    "#shared/*": "./src/app/shared/*"
+  }
+}
