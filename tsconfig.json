@@ -14,19 +14,17 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "paths": {
-      "#/*": ["src/*"],
-      "#core/*": ["src/app/core/*"],
-      "#modules/*": ["src/app/modules/*"],
-      "#config/*": ["src/app/config/*"],
-      "#shared/*": ["src/app/shared/*"]
+      "#/*": ["./src/*"],
+      "#core/*": ["./src/app/core/*"],
+      "#modules/*": ["./src/app/modules/*"],
+      "#config/*": ["./src/app/config/*"],
+      "#shared/*": ["./src/app/shared/*"]
     },
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "useDefineForClassFields": false,
-    "allowSyntheticDefaultImports": true,
-    "moduleDetection": "force"
+    "resolvePackageJsonImports": true
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "tools"]

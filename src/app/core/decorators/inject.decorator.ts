@@ -1,19 +1,14 @@
 import 'reflect-metadata';
 import { METADATA_KEYS, InjectionToken } from '../di/tokens.js';
 
-export function Inject(token: InjectionToken<any>): ParameterDecorator {
-  return (target: Object, propertyKey: string | symbol | undefined, parameterIndex: number) => {
-    const existing = Reflect.getMetadata(METADATA_KEYS.INJECT, target, propertyKey!) || {};
+export function Inject(token: InjectionToken<any> | Function): ParameterDecorator {
+  return (target: Object, _propertyKey: string | symbol | undefined, parameterIndex: number) => {
+    const existing = Reflect.getMetadata(METADATA_KEYS.INJECT_TOKENS, target) || {};
     existing[parameterIndex] = token;
-    Reflect.defineMetadata(METADATA_KEYS.INJECT, existing, target, propertyKey!);
+    Reflect.defineMetadata(METADATA_KEYS.INJECT_TOKENS, existing, target);
   };
 }
 
-export function getInjectTokens(target: any, propertyKey: string | symbol): Map<number, InjectionToken<any>> {
-  const metadata = Reflect.getMetadata(METADATA_KEYS.INJECT, target, propertyKey) || {};
-  const map = new Map<number, InjectionToken<any>>();
-  for (const [index, token] of Object.entries(metadata)) {
-    map.set(parseInt(index), token);
-  }
-  return map;
+export function getInjectTokens(target: Function): Record<number, InjectionToken<any> | Function> {
+  return Reflect.getMetadata(METADATA_KEYS.INJECT_TOKENS, target) || {};
 }

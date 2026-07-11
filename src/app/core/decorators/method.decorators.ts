@@ -6,11 +6,11 @@ export type HttpMethod = 'get' | 'post' | 'put' | 'delete' | 'patch' | 'options'
 export interface RouteMetadata {
   method: HttpMethod;
   path: string;
-  methodName: string;
+  methodName: string | symbol;
 }
 
-export function createMethodDecorator(method: HttpMethod): MethodDecorator {
-  return (path: string = '') => {
+function createMethodDecorator(method: HttpMethod) {
+  return (path: string = ''): MethodDecorator => {
     return (target: any, propertyKey: string | symbol, descriptor: PropertyDescriptor) => {
       const routes = Reflect.getMetadata(METADATA_KEYS.ROUTE_METHOD, target.constructor) || [];
       routes.push({

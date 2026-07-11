@@ -1,5 +1,7 @@
+import 'reflect-metadata';
 import { Provider, InjectionToken, METADATA_KEYS } from './tokens.js';
-import { getInjectableParams, getInjectTokens, isInjectable } from '../decorators/injectable.decorator.js';
+import { getInjectableParams, isInjectable } from '../decorators/injectable.decorator.js';
+import { getInjectTokens } from '../decorators/inject.decorator.js';
 
 export class Container {
   private providers = new Map<InjectionToken<any> | Function, Provider>();
@@ -46,32 +48,32 @@ export class Container {
       throw new Error(`No provider found for ${String(token)}`);
     }
     
-    if (provider.useValue !== undefined) {
+    if ('useValue' in provider) {
       return provider.useValue;
     }
     
-    if (provider.useFactory) {
+    if ('useFactory' in provider && provider.useFactory) {
       const deps = (provider.inject || []).map(t => this.resolve(t));
       return provider.useFactory(...deps);
     }
-    
-    if (provider.useClass) {
+
+    if ('useClass' in provider && provider.useClass) {
       return this.instantiateClass(provider.useClass);
     }
-    
+
     throw new Error(`Invalid provider configuration for ${String(token)}`);
   }
-  
-  private instantiateClass<T>(target: Function): T {
+
+  private instantiateClass(target: Function): any {
     const paramTypes = getInjectableParams(target);
     const injectTokens = getInjectTokens(target);
-    
-    const args = paramTypes.map((paramType, index) => {
+
+    const args = paramTypes.map((paramType: any, index: number) => {
       const token = injectTokens[index] || paramType;
       return this.resolve(token);
     });
-    
-    return new target(...args);
+
+    return new (target as new (...args: any[]) => any)(...args);
   }
   
   has(token: InjectionToken<any> | Function): boolean {
