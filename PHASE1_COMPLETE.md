@@ -1,80 +1,73 @@
-# Phase 1–3 Complete
+# Migration Complete — All Phases
+
+## Phase 0: TypeScript Setup ✅
+- `tsconfig.json` — strict, decorators, path aliases (`#/*` → `./src/*`)
+- `package.json` — imports (`#/*` → `./dist/src/*`), scripts, dependencies
+- `reflect-metadata` polyfill
 
 ## Phase 1: Core Module System ✅
-See git log `d8860d2` for details.
+- DI Container with circular dependency detection
+- All decorators: `@Module`, `@Controller`, `@Injectable`, `@Inject`, `@Get/@Post/@Put/@Delete/@Patch`, `@Param/@Body/@Query`, `@UseGuards`, `@UseInterceptors`, `@UsePipes`, `@UseFilters`
+- Module registry, base Module class with lifecycle hooks
 
 ## Phase 2: Core Infrastructure Modules ✅
+- **ConfigModule/ConfigService** — typed `.env` access via `get<T>(key)`
+- **DatabaseModule/PrismaService** — PrismaClient with `@prisma/adapter-pg` adapter
+- **CoreModule** — global providers: `ValidationPipe`, `AuthGuard`, `RolesGuard`, `LoggingInterceptor`, `TransformInterceptor`, `HttpExceptionFilter`
+- **SharedModule** — utilities, constants, custom decorators (`@CurrentUser`, `@Roles`, `@Public`)
 
-### ConfigModule (`src/app/config/`)
-- `ConfigService` — typed `.env` access via `get<T>(key)` and `getOr(key, fallback)`
-- `ConfigModule` — `@Module({ providers: [ConfigService], exports: [ConfigService] })`
+## Phase 3: Recursive Generators ✅
+- `npm run module:create -- <name> --pages=edit,settings`
+- `npm run page:create -- <module> <page...>` (recursive, any depth)
+- `npm run module:delete -- <name>`
+- `npm run page:delete -- <module> <page...>`
+- Custom template engine: `{{ var }}`, `{{#each}}`, `{{ this | pascal }}`
 
-### DatabaseModule (`src/app/config/`)
-- `PrismaService` — extends `PrismaClient`, connects on `onModuleInit()`, disconnects on `onModuleDestroy()`
-- `DatabaseModule` — `@Module({ providers: [PrismaService], exports: [PrismaService] })`
-- **Generator:** `prisma-client-js` (outputs real JS to `node_modules/.prisma/client`, imported via `@prisma/client`)
+## Phase 4: Migrate Existing Features ✅
+No features existed in `src/features/`. Old files (`src/config/`, `src/core/`, old JS tools) removed.
 
-### CoreModule (`src/app/core/`)
-- `ValidationPipe` (class-validator + class-transformer)
-- `ParseIntPipe`, `ParseBoolPipe`, `DefaultValuePipe`, `ParseArrayPipe`
-- `AuthGuard`, `RolesGuard`
-- `LoggingInterceptor`, `TransformInterceptor`
-- `HttpExceptionFilter`
-- `requestLoggingMiddleware`
-- Shared exceptions: `HttpException`, `BadRequestException`, `UnauthorizedException`, `ForbiddenException`, `NotFoundException`, `ConflictException`, `InternalServerErrorException`
-
-### SharedModule (`src/app/shared/`)
-- Utilities: `slugify`, `capitalize`, `toPascalCase`, `nowIso`, `toIso`, `addDays`, `isEmpty`, `paginate`
-- Interfaces: `ApiResponse`, `PaginatedResponse`, `ErrorResponse`, `PaginationMeta`
-- Constants: `APP_CONSTANTS`, `HTTP_STATUS`
-- Custom decorators: `@CurrentUser()`, `@Roles(...)`, `@Public()`
-
-## Phase 3: Recursive Module/Page Generators ✅
-
-### Commands
-```bash
-npm run module:create -- <name> [--pages=edit,settings]
-npm run page:create   -- <module> <page...>    # recursive
-npm run module:delete -- <name>
-npm run page:delete   -- <module> <page...>    # recursive + parent refresh
-```
-
-### Generated Structure
-```
-modules/<name>/
-├── <name>.module.ts        ← @Module + static getRoutes() (recursive mounting)
-├── <name>.controller.ts    ← @Controller + CRUD
-├── <name>.service.ts       ← @Injectable
-├── <name>.interface.ts     ← TypeScript interfaces
-└── pages/
-    └── <child>/
-        ├── <child>.module.ts     ← own getRoutes() nested under parent
-        ├── <child>.controller.ts
-        ├── <child>.service.ts
-        ├── <child>.interface.ts
-        └── pages/                ← arbitrary recursion
-```
-
-### Recursive Routing Verified
+## Phase 5: Profile Module (Reference Implementation) ✅
 ```
 GET /profile                        → ProfileModule
 GET /profile/edit                   → EditModule
 GET /profile/edit/advanced          → AdvancedModule
-GET /profile/edit/advanced/sections → SectionsModule
+GET /profile/edit/advanced/sections → SectionsModule (3 levels deep)
 GET /profile/settings               → SettingsModule
 ```
 
-### Template Engine
-Custom `tools/utils/template.ts` with `{{ var }}`, `{{{ raw }}}`, `{{#each items}}`, `{{ this | pascal }}`.
+## Phase 6: Runtime Pipeline ✅
+Full middleware pipeline wired through `ModuleRegistry`:
 
-## Key Toolchain Decisions
+| Feature | How it works |
+|---------|-------------|
+| **Guards** | `@UseGuards(AuthGuard)` → runs `canActivate()` before handler, returns 403 on deny |
+| **Interceptors** | `@UseInterceptors(LoggingInterceptor)` → wraps handler in `CallHandler` chain |
+| **Pipes** | `@UsePipes(ValidationPipe)` → transforms each param before handler invocation |
+| **Filters** | `@UseFilters(HttpExceptionFilter)` → catches exceptions, formats error responses |
+| **@Public()** | Skips `AuthGuard` check |
+| **@CurrentUser()** | Extracts `req.user` into param |
+| **@Roles()** | Sets role metadata for `RolesGuard` |
 
-| Concern | Decision | Reason |
-|---------|----------|--------|
-| Compilation | `tsc` | Supports `emitDecoratorMetadata` (required for DI) |
-| Runtime | `node dist/src/main.js` | Pure JS, no esbuild/tsx runtime dependency |
-| Dev server | `tsc --watch` + `node --watch` | Same as NestJS default |
-| Path aliases | `tsconfig paths` → `src/`, `package.json imports` → `dist/src/` | tsc doesn't rewrite subpath specifiers |
-| Prisma client | `prisma-client-js` | Outputs real `.js`, no `.ts` resolution issues |
-| Generator tools | `tsx` (esbuild) | File IO only, no DI metadata needed |
-| Recursive routing | `static getRoutes()` per module | Each module exports a Router, parent mounts children |
+### Route Path Accumulation
+Each module has `static routePrefix`. The registry builds full paths through the module hierarchy:
+```
+AppModule (no prefix)
+  → ProfileModule (prefix: 'profile')
+    → EditModule (prefix: 'edit')
+      → AdvancedModule (prefix: 'advanced')
+        → SectionsModule (prefix: 'sections')
+Result: /profile/edit/advanced/sections
+```
+
+## Phase 7: Cleanup ✅
+- Removed: `src/app.js`, `src/server.js`, `src/config/db.js`, `src/core/`, `src/features/`
+- Removed: `tools/createModule.js`, `tools/deleteModule.js` (old JS versions)
+- Added: `README.md`, updated `COMPLETE_MIGRATION_PLAN.md`
+
+## Git History
+```
+b864136 feat: runtime pipeline for guards/pipes/interceptors/filters + Prisma v7 adapter
+dfa668f feat: core infrastructure modules + recursive generators
+5e4b6d0 feat: core module system (DI container, decorators, module registry)
+d8860d2 chore: typescript setup - tsconfig, package.json imports, dev dependencies
+```

@@ -311,13 +311,13 @@ import { ConfigService } from '#/config/config.service.js';
 
 - [x] Phase 0: TypeScript setup
 - [x] Phase 1: Core Module System
-- [ ] Phase 2: ConfigModule, DatabaseModule, CoreModule, SharedModule
-- [ ] Phase 3: Recursive generators (createModule, createPage, deleteModule, deletePage)
-- [ ] Phase 4: Migrate existing features
-- [ ] Phase 5: Profile module with recursive sub-pages
-- [ ] Phase 6: Guards, Pipes, Interceptors, Filters, Custom Decorators
-- [ ] Phase 7: Cleanup old structure
-- [ ] `npm run typecheck` passes
-- [ ] `npm run build` produces valid `dist/`
-- [ ] `npm run dev` starts server
-- [ ] All imports use `#/*` aliases
+- [x] Phase 2: ConfigModule, DatabaseModule, CoreModule, SharedModule
+- [x] Phase 3: Recursive generators (createModule, createPage, deleteModule, deletePage)
+- [x] Phase 4: Migrate existing features (no features to migrate, old files removed)
+- [x] Phase 5: Profile module with recursive sub-pages (edit/advanced/sections + settings)
+- [x] Phase 6: Guards, Pipes, Interceptors, Filters, Custom Decorators (runtime wired)
+- [x] Phase 7: Cleanup old structure + README
+- [x] `npm run typecheck` passes
+- [x] `npm run build` produces valid `dist/`
+- [x] `npm run dev` starts server
+- [x] All imports use `#/*` aliases
