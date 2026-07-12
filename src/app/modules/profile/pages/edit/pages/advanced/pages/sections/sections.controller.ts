@@ -3,7 +3,7 @@ import { Get, Post, Put, Delete, Patch } from '#core/decorators/method.decorator
 import { Param, Body, Query } from '#core/decorators/param.decorators.js';
 import { SectionsService } from './sections.service.js';
 
-@Controller('/sections')
+@Controller('/')
 export class SectionsController {
   constructor(private readonly sections: SectionsService) {}
 

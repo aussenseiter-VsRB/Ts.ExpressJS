@@ -3,7 +3,7 @@ import { Get, Post, Put, Delete, Patch } from '#core/decorators/method.decorator
 import { Param, Body, Query } from '#core/decorators/param.decorators.js';
 import { {{ ServiceName }} } from './{{ name }}.service.js';
 
-@Controller('/{{ route }}')
+@Controller('/')
 export class {{ ControllerName }} {
   constructor(private readonly {{ serviceVar }}: {{ ServiceName }}) {}
 

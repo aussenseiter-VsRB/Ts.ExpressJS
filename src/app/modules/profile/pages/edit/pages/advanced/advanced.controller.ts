@@ -3,7 +3,7 @@ import { Get, Post, Put, Delete, Patch } from '#core/decorators/method.decorator
 import { Param, Body, Query } from '#core/decorators/param.decorators.js';
 import { AdvancedService } from './advanced.service.js';
 
-@Controller('/advanced')
+@Controller('/')
 export class AdvancedController {
   constructor(private readonly advanced: AdvancedService) {}
 

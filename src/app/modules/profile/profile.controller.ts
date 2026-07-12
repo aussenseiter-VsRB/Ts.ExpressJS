@@ -3,7 +3,7 @@ import { Get, Post, Put, Delete, Patch } from '#core/decorators/method.decorator
 import { Param, Body, Query } from '#core/decorators/param.decorators.js';
 import { ProfileService } from './profile.service.js';
 
-@Controller('/profile')
+@Controller('/')
 export class ProfileController {
   constructor(private readonly profile: ProfileService) {}
 

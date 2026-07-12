@@ -3,7 +3,7 @@ import { Get, Post, Put, Delete, Patch } from '#core/decorators/method.decorator
 import { Param, Body, Query } from '#core/decorators/param.decorators.js';
 import { EditService } from './edit.service.js';
 
-@Controller('/edit')
+@Controller('/')
 export class EditController {
   constructor(private readonly edit: EditService) {}
 
