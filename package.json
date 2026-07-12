@@ -2,11 +2,11 @@
   "name": "ts.expressjs",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/main.js",
+  "main": "dist/src/main.js",
   "scripts": {
-    "dev": "tsc --watch --preserveWatchOutput & node --watch dist/main.js",
+    "dev": "tsc --watch --preserveWatchOutput & node --watch dist/src/main.js",
     "build": "tsc",
-    "start": "node dist/main.js",
+    "start": "node dist/src/main.js",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -36,14 +36,15 @@
     "@types/express": "^5.0.6",
     "@types/helmet": "^0.0.48",
     "@types/node": "^26.1.1",
+    "tsx": "^4.23.0",
     "typescript": "^7.0.2"
   },
   "imports": {
-    "#/*": "./dist/*",
-    "#core/*": "./dist/app/core/*",
-    "#modules/*": "./dist/app/modules/*",
-    "#config/*": "./dist/app/config/*",
-    "#shared/*": "./dist/app/shared/*"
+    "#/*": "./dist/src/*",
+    "#core/*": "./dist/src/app/core/*",
+    "#modules/*": "./dist/src/app/modules/*",
+    "#config/*": "./dist/src/app/config/*",
+    "#shared/*": "./dist/src/app/shared/*"
   },
   "allowScripts": {
     "@swc/core@1.15.43": true

@@ -1,0 +1,18 @@
+export interface {{ Name }}Entity {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface {{ Name }}Query {
+  page?: number;
+  limit?: number;
+}
+
+export interface Create{{ Name }}Dto {
+  [key: string]: unknown;
+}
+
+export interface Update{{ Name }}Dto {
+  [key: string]: unknown;
+}

@@ -1,115 +1,80 @@
-# Phase 1: Core Module System - Complete
+# Phase 1–3 Complete
 
-## Overview
-Implemented NestJS-style module system with DI container, decorators, and module registry in TypeScript.
+## Phase 1: Core Module System ✅
+See git log `d8860d2` for details.
 
-## Files Created
+## Phase 2: Core Infrastructure Modules ✅
 
-### DI Container & Tokens
-- `src/app/core/di/tokens.ts` - Injection tokens, metadata keys, Provider types
-- `src/app/core/di/container.ts` - DI Container with circular dependency detection
+### ConfigModule (`src/app/config/`)
+- `ConfigService` — typed `.env` access via `get<T>(key)` and `getOr(key, fallback)`
+- `ConfigModule` — `@Module({ providers: [ConfigService], exports: [ConfigService] })`
 
-### Decorators
-- `src/app/core/decorators/module.decorator.ts` - `@Module({ imports, controllers, providers, exports })`
-- `src/app/core/decorators/controller.decorator.ts` - `@Controller('/path')`
-- `src/app/core/decorators/injectable.decorator.ts` - `@Injectable()`, `@Inject(token)`
-- `src/app/core/decorators/method.decorators.ts` - `@Get()`, `@Post()`, `@Put()`, `@Delete()`, `@Patch()`
-- `src/app/core/decorators/param.decorators.ts` - `@Param()`, `@Body()`, `@Query()`, `@Headers()`, etc.
-- `src/app/core/decorators/guards.decorator.ts` - `@UseGuards()`, `CanActivate` interface
-- `src/app/core/decorators/interceptors.decorator.ts` - `@UseInterceptors()`, `NestInterceptor` interface
-- `src/app/core/decorators/pipes.decorator.ts` - `@UsePipes()`, `PipeTransform` interface
-- `src/app/core/decorators/filters.decorator.ts` - `@UseFilters()`, `ExceptionFilter` interface
-- `src/app/core/decorators/index.ts` - Barrel export
+### DatabaseModule (`src/app/config/`)
+- `PrismaService` — extends `PrismaClient`, connects on `onModuleInit()`, disconnects on `onModuleDestroy()`
+- `DatabaseModule` — `@Module({ providers: [PrismaService], exports: [PrismaService] })`
+- **Generator:** `prisma-client-js` (outputs real JS to `node_modules/.prisma/client`, imported via `@prisma/client`)
 
-### Module System
-- `src/app/core/module/module.ts` - Base Module class with lifecycle hooks
-- `src/app/core/module/module-registry.ts` - Module registration, controller instantiation, route mounting
-- `src/app/core/module/index.ts` - Barrel export
+### CoreModule (`src/app/core/`)
+- `ValidationPipe` (class-validator + class-transformer)
+- `ParseIntPipe`, `ParseBoolPipe`, `DefaultValuePipe`, `ParseArrayPipe`
+- `AuthGuard`, `RolesGuard`
+- `LoggingInterceptor`, `TransformInterceptor`
+- `HttpExceptionFilter`
+- `requestLoggingMiddleware`
+- Shared exceptions: `HttpException`, `BadRequestException`, `UnauthorizedException`, `ForbiddenException`, `NotFoundException`, `ConflictException`, `InternalServerErrorException`
 
-## Key Features Implemented
+### SharedModule (`src/app/shared/`)
+- Utilities: `slugify`, `capitalize`, `toPascalCase`, `nowIso`, `toIso`, `addDays`, `isEmpty`, `paginate`
+- Interfaces: `ApiResponse`, `PaginatedResponse`, `ErrorResponse`, `PaginationMeta`
+- Constants: `APP_CONSTANTS`, `HTTP_STATUS`
+- Custom decorators: `@CurrentUser()`, `@Roles(...)`, `@Public()`
 
-1. **Dependency Injection Container**
-   - Singleton container with `register()`, `resolve()`, `get()`, `has()`
-   - Circular dependency detection
-   - Supports `useClass`, `useValue`, `useFactory` providers
+## Phase 3: Recursive Module/Page Generators ✅
 
-2. **Decorator Metadata System**
-   - Uses `reflect-metadata` for runtime metadata
-   - All decorators store metadata via `Reflect.defineMetadata()`
-   - Retrieval via `Reflect.getMetadata()`
-
-3. **Module Registration**
-   - Recursive import resolution
-   - Provider registration with dependency resolution
-   - Controller instantiation with dependency injection
-   - Route registration with Express router
-   - Lifecycle hooks: `onModuleInit`, `onModuleDestroy`, `onApplicationBootstrap`, `onApplicationShutdown`
-
-4. **Route Handling**
-   - Method decorators store route metadata
-   - Parameter decorators store parameter extraction info
-   - Automatic Express route registration with proper path prefixing
-
-## Usage Example
-
-```typescript
-// Module definition
-@Module({
-  imports: [OtherModule],
-  controllers: [UserController],
-  providers: [UserService],
-  exports: [UserService],
-})
-export class UserModule {}
-
-// Controller
-@Controller('/users')
-export class UserController {
-  constructor(private readonly userService: UserService) {}
-  
-  @Get()
-  async findAll(@Query() query) {
-    return this.userService.findAll(query);
-  }
-}
-
-// Service
-@Injectable()
-export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
-  
-  async findAll(query) {
-    return this.prisma.user.findMany({ where: query });
-  }
-}
+### Commands
+```bash
+npm run module:create -- <name> [--pages=edit,settings]
+npm run page:create   -- <module> <page...>    # recursive
+npm run module:delete -- <name>
+npm run page:delete   -- <module> <page...>    # recursive + parent refresh
 ```
 
-## Toolchain Decision (Important)
+### Generated Structure
+```
+modules/<name>/
+├── <name>.module.ts        ← @Module + static getRoutes() (recursive mounting)
+├── <name>.controller.ts    ← @Controller + CRUD
+├── <name>.service.ts       ← @Injectable
+├── <name>.interface.ts     ← TypeScript interfaces
+└── pages/
+    └── <child>/
+        ├── <child>.module.ts     ← own getRoutes() nested under parent
+        ├── <child>.controller.ts
+        ├── <child>.service.ts
+        ├── <child>.interface.ts
+        └── pages/                ← arbitrary recursion
+```
 
-NestJS-style DI relies on `emitDecoratorMetadata` (`design:paramtypes`) to auto-resolve
-constructor dependencies. **esbuild/tsx does NOT emit decorator metadata**, and
-`@swc-node/register` is currently incompatible with Node 26. Therefore the project
-compiles with **`tsc`** (which fully supports `emitDecoratorMetadata`) and runs the
-compiled output from `dist/` — the same approach NestJS uses by default.
+### Recursive Routing Verified
+```
+GET /profile                        → ProfileModule
+GET /profile/edit                   → EditModule
+GET /profile/edit/advanced          → AdvancedModule
+GET /profile/edit/advanced/sections → SectionsModule
+GET /profile/settings               → SettingsModule
+```
 
-- `npm run dev` → `tsc --watch` + `node --watch dist/main.js`
-- `npm run build` → `tsc`
-- `npm start` → `node dist/main.js`
+### Template Engine
+Custom `tools/utils/template.ts` with `{{ var }}`, `{{{ raw }}}`, `{{#each items}}`, `{{ this | pascal }}`.
 
-### Path Aliases
-- `tsconfig.json` `paths` (→ `./src/*`) are used for **typechecking**.
-- `package.json` `imports` (`#/*` → `./dist/*`) are used for **runtime** resolution,
-  because `tsc` does not rewrite subpath specifiers.
+## Key Toolchain Decisions
 
-## Verification
-- `npm run typecheck` passes (strict mode)
-- `npm run build` produces valid `dist/`
-- End-to-end smoke test confirmed: `@Module` + `@Controller` + `@Injectable` +
-  `@Get('/:name')` + `@Param('name')` with constructor DI returns `200 {"message":"Hello, world"}`
-- `#core/*` aliases verified working at both typecheck and runtime
-
-## Next: Phase 2 - Core Infrastructure Modules
-- ConfigModule with ConfigService
-- DatabaseModule with PrismaService
-- CoreModule with global middleware/pipes/guards
-- SharedModule
+| Concern | Decision | Reason |
+|---------|----------|--------|
+| Compilation | `tsc` | Supports `emitDecoratorMetadata` (required for DI) |
+| Runtime | `node dist/src/main.js` | Pure JS, no esbuild/tsx runtime dependency |
+| Dev server | `tsc --watch` + `node --watch` | Same as NestJS default |
+| Path aliases | `tsconfig paths` → `src/`, `package.json imports` → `dist/src/` | tsc doesn't rewrite subpath specifiers |
+| Prisma client | `prisma-client-js` | Outputs real `.js`, no `.ts` resolution issues |
+| Generator tools | `tsx` (esbuild) | File IO only, no DI metadata needed |
+| Recursive routing | `static getRoutes()` per module | Each module exports a Router, parent mounts children |
